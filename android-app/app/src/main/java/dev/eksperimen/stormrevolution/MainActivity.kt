@@ -11,44 +11,109 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
+private enum class GameProfile(
+    val title: String,
+    val executableNames: List<String>,
+    val graphicsApi: String,
+    val expectedArchitecture: String,
+    val companionFiles: List<String>
+) {
+    STORM_4(
+        title = "Naruto Shippuden: Ultimate Ninja Storm 4 (PC)",
+        executableNames = listOf("NSUNS4.exe", "NSUNS4e.exe"),
+        graphicsApi = "Direct3D 11 (profil target; perlu verifikasi executable)",
+        expectedArchitecture = "PE x64 diharapkan untuk edisi PC",
+        companionFiles = listOf("steam_api64.dll", "d3d11.dll", "dxgi.dll", "xinput1_3.dll")
+    ),
+    REVOLUTION(
+        title = "Naruto Shippuden: Ultimate Ninja Storm Revolution",
+        executableNames = listOf("NSUNSR.exe"),
+        graphicsApi = "Direct3D 9",
+        expectedArchitecture = "PE32 / x86 32-bit",
+        companionFiles = listOf(
+            "d3d9.dll", "d3dx9_43.dll", "nuSound2_win.dll",
+            "steam_api.dll", "dinput8.dll", "xinput1_3.dll",
+            "msvcp100.dll", "msvcr100.dll"
+        )
+    )
+}
+
 class MainActivity : Activity() {
     private lateinit var output: TextView
+    private lateinit var selectedGameLabel: TextView
+    private lateinit var storm4Button: Button
+    private lateinit var revolutionButton: Button
+    private var selectedProfile = GameProfile.REVOLUTION
     private val pickFolderRequest = 4101
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        buildInterface()
+        updateSelection()
+    }
+
+    private fun buildInterface() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(24, 32, 24, 24)
         }
         val title = TextView(this).apply {
-            text = "Storm Revolution — Compatibility Check"
+            text = "NARUTO STORM — ANDROID PROJECT"
             textSize = 22f
         }
         val description = TextView(this).apply {
-            text = "Pemeriksa folder dan arsitektur executable. Aplikasi ini belum menjalankan game."
+            text = "Pilih edisi game terlebih dahulu, lalu pilih folder instalasinya. Pemeriksaan ini belum menjalankan game."
             textSize = 14f
-            setPadding(0, 12, 0, 20)
+            setPadding(0, 12, 0, 18)
+        }
+        selectedGameLabel = TextView(this).apply {
+            textSize = 16f
+            setPadding(0, 8, 0, 8)
+        }
+        storm4Button = Button(this).apply {
+            text = "Naruto Storm 4 (PC)"
+            setOnClickListener {
+                selectedProfile = GameProfile.STORM_4
+                updateSelection()
+                output.text = "Profil Storm 4 dipilih. Sekarang pilih folder instalasi Storm 4 PC."
+            }
+        }
+        revolutionButton = Button(this).apply {
+            text = "Naruto Storm Revolution"
+            setOnClickListener {
+                selectedProfile = GameProfile.REVOLUTION
+                updateSelection()
+                output.text = "Profil Revolution dipilih. Aplikasi akan mencari NSUNSR.exe."
+            }
         }
         val choose = Button(this).apply {
-            text = "Pilih folder game"
+            text = "PILIH FOLDER GAME"
             setOnClickListener { chooseGameFolder() }
         }
         output = TextView(this).apply {
             textSize = 14f
             setTextIsSelectable(true)
-            text = "Pilih folder instalasi game untuk memulai pemeriksaan."
+            text = "Pilih salah satu game di atas."
+            setPadding(0, 16, 0, 0)
         }
+
         root.addView(title)
         root.addView(description)
+        root.addView(selectedGameLabel)
+        root.addView(storm4Button)
+        root.addView(revolutionButton)
         root.addView(choose)
-        val scroll = ScrollView(this).apply {
-            addView(output)
-        }
+        val scroll = ScrollView(this).apply { addView(output) }
         root.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
         setContentView(root)
+    }
+
+    private fun updateSelection() {
+        selectedGameLabel.text = "Game aktif: ${selectedProfile.title}"
+        storm4Button.isEnabled = selectedProfile != GameProfile.STORM_4
+        revolutionButton.isEnabled = selectedProfile != GameProfile.REVOLUTION
     }
 
     private fun chooseGameFolder() {
@@ -71,9 +136,9 @@ class MainActivity : Activity() {
             val rootDocument = DocumentsContract.buildDocumentUriUsingTree(
                 tree, DocumentsContract.getTreeDocumentId(tree)
             )
-            output.text = inspectTree(tree, rootDocument)
+            output.text = inspectTree(tree, rootDocument, selectedProfile)
         } catch (e: Exception) {
-            output.text = "Tidak dapat membaca folder yang dipilih: ${e.message ?: "izin atau provider tidak mendukung"}"
+            output.text = "Tidak dapat membaca folder: ${e.message ?: "izin/provider tidak mendukung"}"
         }
     }
 
@@ -99,76 +164,99 @@ class MainActivity : Activity() {
                 val id = cursor.getString(idColumn)
                 val name = cursor.getString(nameColumn) ?: continue
                 val mime = cursor.getString(mimeColumn)
-                val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
-                result += Entry(name, uri, mime == DocumentsContract.Document.MIME_TYPE_DIR)
+                result += Entry(
+                    name,
+                    DocumentsContract.buildDocumentUriUsingTree(tree, id),
+                    mime == DocumentsContract.Document.MIME_TYPE_DIR
+                )
             }
         }
         return result
     }
 
-    private fun inspectTree(tree: Uri, rootDocument: Uri): String {
-        val found = linkedMapOf<String, Entry>()
+    private fun inspectTree(tree: Uri, rootDocument: Uri, profile: GameProfile): String {
+        val files = linkedMapOf<String, Entry>()
         val queue = ArrayDeque<Pair<Uri, Int>>()
         queue.add(rootDocument to 0)
         var visited = 0
         val maxEntries = 20_000
         val maxDepth = 12
+
         while (queue.isNotEmpty() && visited < maxEntries) {
             val (folder, depth) = queue.removeFirst()
             if (depth > maxDepth) continue
-            val entries = try { children(tree, folder) } catch (e: Exception) { emptyList() }
+            val entries = try {
+                children(tree, folder)
+            } catch (_: Exception) {
+                emptyList()
+            }
             for (entry in entries) {
                 visited++
                 if (visited > maxEntries) break
-                if (entry.name.equals("NSUNSR.exe", ignoreCase = true)) {
-                    found["NSUNSR.exe"] = entry
-                }
-                if (!entry.isDirectory) found[entry.name.lowercase()] = entry
+                if (!entry.isDirectory) files[entry.name.lowercase()] = entry
                 else if (depth < maxDepth) queue.add(entry.uri to depth + 1)
             }
         }
 
-        val exe = found["NSUNSR.exe"]
-        if (exe == null) {
-            return "NSUNSR.exe tidak ditemukan.\n\nItem yang diperiksa: $visited\nPeriksa apakah folder yang dipilih adalah folder instalasi game."
+        val executable = profile.executableNames.firstNotNullOfOrNull { files[it.lowercase()] }
+        if (executable == null) {
+            return buildString {
+                appendLine("GAME TIDAK DITEMUKAN")
+                appendLine("Profil: ${profile.title}")
+                appendLine("Executable yang dicari: ${profile.executableNames.joinToString()}")
+                appendLine("Item diperiksa: $visited")
+                appendLine()
+                append("Pastikan folder yang dipilih adalah folder instalasi game yang benar.")
+            }
         }
 
-        val bytes = contentResolver.openInputStream(exe.uri)?.use { input ->
-            val buffer = ByteArray(4096)
-            val count = input.read(buffer)
-            if (count <= 0) ByteArray(0) else buffer.copyOf(count)
-        } ?: ByteArray(0)
-        val pe = parsePeHeader(bytes)
-        val dlls = listOf(
-            "d3d9.dll", "d3dx9_43.dll", "nusound2_win.dll", "steam_api.dll",
-            "dinput8.dll", "xinput1_3.dll", "msvcp100.dll", "msvcr100.dll"
-        )
+        val header = readHeader(executable.uri)
         val report = StringBuilder()
-        report.append("Folder diperiksa: ").append(visited).append(" item\n")
-        report.append("Executable: ").append(exe.name).append("\n")
-        report.append("SHA-256 (header yang dibaca tidak cukup untuk hash file penuh): ")
-            .append("tidak dihitung\n\n")
-        if (pe == null) {
-            report.append("PE HEADER: tidak valid atau terpotong.\n")
+        report.appendLine("GAME TERDETEKSI")
+        report.appendLine("Profil: ${profile.title}")
+        report.appendLine("Executable: ${executable.name}")
+        report.appendLine("Item diperiksa: $visited")
+        report.appendLine("Grafis target: ${profile.graphicsApi}")
+        report.appendLine("Arsitektur target: ${profile.expectedArchitecture}")
+        if (header == null) {
+            report.appendLine("PE header: tidak valid, tidak terbaca, atau terpotong.")
         } else {
-            report.append("PE machine: 0x%04X".format(pe.first)).append("\n")
-            report.append("Optional header: 0x%04X".format(pe.second)).append("\n")
-            report.append("Arsitektur: ")
-                .append(if (pe.first == 0x014c && pe.second == 0x010b) "x86 32-bit" else "bukan x86 PE32")
-                .append("\n")
+            report.appendLine("PE machine: 0x%04X".format(header.first))
+            report.appendLine("Optional header: 0x%04X".format(header.second))
+            report.appendLine("Arsitektur terdeteksi: ${describeArchitecture(header.first, header.second)}")
         }
-        report.append("\nDLL pendamping yang ditemukan pada folder terpilih dan subfolder:\n")
-        for (dll in dlls) {
-            report.append(if (found.containsKey(dll)) "[OK] " else "[--] ")
-                .append(dll).append("\n")
+
+        report.appendLine()
+        report.appendLine("Berkas pendamping (indikator saja, bukan syarat mutlak):")
+        for (file in profile.companionFiles) {
+            report.append(if (files.containsKey(file.lowercase())) "[ADA] " else "[TIDAK ADA] ")
+                .appendLine(file)
         }
-        report.append("\nSTATUS: pemeriksaan berkas saja. Game belum dapat dijalankan oleh aplikasi ini.\n")
-        report.append("Masih diperlukan runtime Windows x86 32-bit, Win32 API, D3D9, audio, dan input yang kompatibel.")
+        report.appendLine()
+        report.appendLine("STATUS: folder dan executable terdeteksi; game belum dijalankan.")
+        report.append("Runtime Windows, translasi CPU, backend grafis, audio, dan input masih perlu diintegrasikan serta diuji.")
         return report.toString()
     }
 
+    private fun readHeader(uri: Uri): Pair<Int, Int>? {
+        val data = contentResolver.openInputStream(uri)?.use { input ->
+            val buffer = ByteArray(4096)
+            val count = input.read(buffer)
+            if (count <= 0) ByteArray(0) else buffer.copyOf(count)
+        } ?: return null
+        return parsePeHeader(data)
+    }
+
+    private fun describeArchitecture(machine: Int, magic: Int): String = when {
+        machine == 0x014c && magic == 0x010b -> "x86 32-bit (PE32)"
+        machine == 0x8664 && magic == 0x020b -> "x86-64 64-bit (PE32+)"
+        machine == 0xaa64 && magic == 0x020b -> "ARM64 (PE32+)"
+        else -> "tidak dikenal / tidak sesuai pasangan header umum"
+    }
+
     private fun parsePeHeader(data: ByteArray): Pair<Int, Int>? {
-        if (data.size < 0x40 || data[0] != 'M'.code.toByte() || data[1] != 'Z'.code.toByte()) return null
+        if (data.size < 0x40 || data[0] != 'M'.code.toByte() ||
+            data[1] != 'Z'.code.toByte()) return null
         val peOffset = readU32(data, 0x3c) ?: return null
         if (peOffset < 0 || peOffset > data.size - 26) return null
         val p = peOffset.toInt()
