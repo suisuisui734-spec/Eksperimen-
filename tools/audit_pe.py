@@ -60,6 +60,7 @@ def inspect_pe(path: Path) -> dict:
                   if kind == "PE32" else
                   _unpack("<Q", data, optional + 24, "image base")[0])
     size_image = _unpack("<I", data, optional + 56, "SizeOfImage")[0]
+    size_headers = _unpack("<I", data, optional + 60, "SizeOfHeaders")[0]
     subsystem = _unpack("<H", data, optional + 68, "subsystem")[0]
     directory_count = _unpack("<I", data, optional + number_offset, "directory count")[0]
     import_rva = import_size = 0
@@ -87,7 +88,9 @@ def inspect_pe(path: Path) -> dict:
     def rva_to_offset(rva: int) -> int:
         if rva < 0:
             raise PEFormatError("negative RVA")
-        if rva < section_table:
+        if rva < size_headers:
+            if rva >= len(data):
+                raise PEFormatError("header RVA maps beyond file")
             return rva
         for sec in sections:
             span = max(sec["virtual_size"], sec["raw_size"])
