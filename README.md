@@ -18,6 +18,8 @@ Repository ini menyimpan hasil analisis yang dapat direproduksi: inventaris APK,
 - [Driver Vulkan dan dukungan GPU](docs/07-vulkan-drivers.md)
 - [Game payload eksternal dan format data](docs/08-game-payload.md)
 - [Batas bukti dan pekerjaan lanjutan](docs/09-open-questions.md)
+- [Layout repository](docs/repository-layout.md)
+- [Observasi fungsi ARM64](evidence/selected-function-observations.md)
 
 ## Inventaris mesin
 
