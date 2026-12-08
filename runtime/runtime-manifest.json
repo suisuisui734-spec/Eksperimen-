@@ -1,0 +1,37 @@
+{
+  "manifest_version": 1,
+  "project": "Storm Revolution Android",
+  "target": {
+    "device_class": "Android ARM64",
+    "gpu_family": "MediaTek Mali",
+    "guest_executable": "NSUNSR.exe",
+    "guest_format": "PE32",
+    "guest_machine": "i386",
+    "graphics_api": "Direct3D 9"
+  },
+  "execution": {
+    "translator": "Box64",
+    "translator_host_abi": "arm64-v8a",
+    "windows_runtime": "Wine WoW64",
+    "windows_guest_abi": "x86",
+    "status": "planned-experimental"
+  },
+  "graphics": {
+    "translation_backend": "DXVK D3D9 candidate",
+    "host_api": "Vulkan",
+    "status": "not-integrated"
+  },
+  "audio": {
+    "backend": "unselected",
+    "status": "not-integrated"
+  },
+  "input": {
+    "backend": "Android input bridge",
+    "status": "not-integrated"
+  },
+  "steamworks": {
+    "status": "not-integrated"
+  },
+  "launch_enabled": false,
+  "redistributable_runtime_payload_included": false
+}
