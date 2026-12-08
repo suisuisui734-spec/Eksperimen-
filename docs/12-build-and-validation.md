@@ -12,7 +12,7 @@ The Android project under `android-app/` is a folder-verification APK shell. It 
 - Android SDK Platform 35
 - Minimum Android API 26
 
-Open the `android-app/` directory in Android Studio and build the debug variant. To generate a reproducible wrapper locally, run `gradle wrapper --gradle-version 8.9` from inside `android-app/`, then commit the generated `gradlew`, `gradlew.bat`, and `gradle/wrapper/` files.
+Open the `android-app/` directory in Android Studio and build the debug variant. GitHub Actions also builds the debug APK using JDK 17, Gradle 8.9, and Android SDK 35. Run **Android APK** from the Actions tab (or push a change under `android-app/`) and download the `storm-revolution-diagnostics-debug` artifact from the completed workflow run. The artifact is retained for 14 days. To generate a reproducible wrapper locally, run `gradle wrapper --gradle-version 8.9` from inside `android-app/`, then commit the generated `gradlew`, `gradlew.bat`, and `gradle/wrapper/` files.
 
 ## Python executable audit
 
@@ -29,7 +29,7 @@ The script uses only Python's standard library. It validates PE headers and pars
 
 - Static PE inspection: performed on the supplied executable.
 - Python parser unit tests: added; run in CI.
-- Android compilation: not yet run in this environment.
+- Android compilation: delegated to the GitHub Actions workflow; confirm the latest run is green before treating the artifact as build-verified.
 - Android device tests: not run.
 - Game boot test: not possible until a compatible x86 Windows runtime and all required legal game files are available.
 
