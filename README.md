@@ -49,3 +49,8 @@ A separate clean-room compatibility assessment and Android diagnostic project no
 - [PE audit tests](tests/test_audit_pe.py)
 
 The supplied `NSUNSR.exe` is PE32/i386 and imports D3D9, nuSound2, Steamworks, DirectInput, XInput, Win32, and Visual C++ 2010 runtime DLLs. The diagnostic app only inspects a user-selected game folder; it does not execute the game. No proprietary binaries or game assets are committed.
+
+
+## Multi-game selection
+
+The Android diagnostic app now includes separate **Storm 4 (PC)** and **Storm Revolution** folder-selection profiles. See [docs/14-multi-game-selection.md](docs/14-multi-game-selection.md). This is a folder/executable diagnostic feature; it does not yet launch either game.
