@@ -31,3 +31,17 @@ Repository ini menyimpan hasil analisis yang dapat direproduksi: inventaris APK,
 ## Reproduksi
 
 Skrip `scripts/audit_apk.py` hanya menggunakan standard library Python untuk membuat inventory APK dan menghitung hash. Analisis ELF lebih lanjut memakai `readelf`, `nm`, `strings`, dan `llvm-objdump` dari Android/LLVM toolchain.
+
+
+## Naruto Storm Revolution compatibility work
+
+A separate clean-room compatibility assessment and Android diagnostic project now lives in:
+
+- [Storm Revolution compatibility assessment](docs/10-storm-revolution-compatibility.md)
+- [Backend design and integration contracts](docs/11-backend-design.md)
+- [Build and validation instructions](docs/12-build-and-validation.md)
+- [Android diagnostic app](android-app/)
+- [PE32/PE32+ audit tool](tools/audit_pe.py)
+- [PE audit tests](tests/test_audit_pe.py)
+
+The supplied `NSUNSR.exe` is PE32/i386 and imports D3D9, nuSound2, Steamworks, DirectInput, XInput, Win32, and Visual C++ 2010 runtime DLLs. The diagnostic app only inspects a user-selected game folder; it does not execute the game. No proprietary binaries or game assets are committed.
