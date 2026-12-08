@@ -5,14 +5,11 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
-import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import java.io.ByteArrayInputStream
-import java.security.MessageDigest
 
 class MainActivity : Activity() {
     private lateinit var output: TextView
@@ -69,8 +66,15 @@ class MainActivity : Activity() {
         val tree = data?.data ?: return
         val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or
             Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-        contentResolver.takePersistableUriPermission(tree, flags)
-        output.text = inspectTree(tree)
+        try {
+            contentResolver.takePersistableUriPermission(tree, flags)
+            val rootDocument = DocumentsContract.buildDocumentUriUsingTree(
+                tree, DocumentsContract.getTreeDocumentId(tree)
+            )
+            output.text = inspectTree(tree, rootDocument)
+        } catch (e: Exception) {
+            output.text = "Tidak dapat membaca folder yang dipilih: ${e.message ?: "izin atau provider tidak mendukung"}"
+        }
     }
 
     private data class Entry(val name: String, val uri: Uri, val isDirectory: Boolean)
@@ -102,10 +106,10 @@ class MainActivity : Activity() {
         return result
     }
 
-    private fun inspectTree(tree: Uri): String {
+    private fun inspectTree(tree: Uri, rootDocument: Uri): String {
         val found = linkedMapOf<String, Entry>()
         val queue = ArrayDeque<Pair<Uri, Int>>()
-        queue.add(tree to 0)
+        queue.add(rootDocument to 0)
         var visited = 0
         val maxEntries = 20_000
         val maxDepth = 12
