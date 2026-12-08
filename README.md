@@ -27,6 +27,7 @@ Repository ini menyimpan hasil analisis yang dapat direproduksi: inventaris APK,
 - [native_libraries.csv](inventory/native_libraries.csv): 11 ELF native libraries, ukuran, hash, ABI, build ID dan dependencies.
 - [native_symbols.csv](inventory/native_symbols.csv): entry point dan hook penting yang terdeteksi.
 - [game_payload_summary.csv](inventory/game_payload_summary.csv): agregat manifest game, tanpa menyebarkan daftar file game satu per satu.
+- [storm_revolution_pe.json](inventory/storm_revolution_pe.json): metadata PE32 dan daftar import normal executable Revolution.
 
 ## Reproduksi
 
