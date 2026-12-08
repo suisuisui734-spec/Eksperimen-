@@ -1,0 +1,36 @@
+{
+  "input_file": "NSUNSR.exe",
+  "sha256": "ae295397cad753f433bbe84448fa3343c74e7e23d06b1364c2c945c170a6241c",
+  "size_bytes": 10481664,
+  "format": "PE32",
+  "machine_hex": "0x014c",
+  "machine": "i386",
+  "optional_header_magic": "0x010b",
+  "subsystem": "Windows GUI",
+  "entry_point_rva": "0x0075e056",
+  "image_base": "0x00400000",
+  "size_of_image": "0x00e8f000",
+  "section_count": 6,
+  "normal_import_dlls": [
+    "d3d9.dll",
+    "WS2_32.dll",
+    "nuSound2_win.dll",
+    "steam_api.dll",
+    "KERNEL32.dll",
+    "USER32.dll",
+    "ole32.dll",
+    "OLEAUT32.dll",
+    "MSVCP100.dll",
+    "MSVCR100.dll",
+    "WINMM.dll",
+    "d3dx9_43.dll",
+    "DINPUT8.dll",
+    "XINPUT1_3.dll"
+  ],
+  "inspection_method": "GNU objdump -x / objdump -p on the supplied executable",
+  "limitations": [
+    "This is the normal import table only; delay-load and dynamically loaded modules require further analysis.",
+    "DLL presence and version compatibility have not yet been verified.",
+    "This metadata does not demonstrate that the executable can run on Android."
+  ]
+}
